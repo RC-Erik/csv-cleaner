@@ -1,0 +1,16 @@
+{
+  "name": "csv-cleaner",
+  "version": "1.0.0",
+  "description": "Simple tool that reviews csv exports, and separates them into clean output and rejected rows",
+  "author": "Erik Romero",
+  "type": "module",
+  "main": "src/cli.js",
+  "scripts": {
+    "start" : "node src/cli.js",
+    "dev" : "node --watch src/cli.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "csv-parse": "^7.0.3"
+  }
+}
