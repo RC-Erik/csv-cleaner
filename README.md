@@ -6,7 +6,7 @@
 * Generates a file with the cleaned up data, and an optional report with  rejected rows
 
 ## Usage
-`node cli.js inputfile.csv --out outputfile.csv`
+`node src/cli.js inputfile.csv --out outputfile.csv`
 
 Add the `--rejected myreport.csv` option to generate a report with all invalid rows and the reason for their rejection
 

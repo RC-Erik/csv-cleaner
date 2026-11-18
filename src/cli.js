@@ -31,7 +31,7 @@ fs.createReadStream(inputPath)
         return;
     }
 
-    const [clean, rejected, statistics] = cleaner(rawData);
+    const {clean, rejected, statistics} = cleaner(rawData);
     const cleanHeaders = Object.keys(rawData[0]);
     
     // BWrite data to output file
@@ -59,10 +59,9 @@ fs.createReadStream(inputPath)
 
     // Short statistics summary
     console.log(`\nCleanup finished!\n\n`
-        + `+ Duplicates: ${statistics.duplicate}\n`
-        + `+ Invalid: ${statistics.invalid}\n`
+        + `+ Rejected: ${statistics.invalid}\n`
         + `+ Saved: ${statistics.accepted}\n`
-        + `+ Total: ${statistics.total}\n`
+        + `+ Total: ${statistics.invalid + statistics.accepted}\n`
         + (rejectedPath !==  "" ? `\nA report containing rejected rows can be found at '${rejectedPath}'\n` : "")
     );
 })

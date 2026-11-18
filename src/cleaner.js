@@ -4,14 +4,18 @@ function invalidEmail(email) {
     email = email.toLowerCase();
     
     if(email.indexOf('@') === -1) return "missing @";
-    if(email.replace("/\s\t\n/g") !== email) return "mail has whitespaces";
+    if(
+        email.indexOf(" ") !== -1
+        || email.indexOf("  ") !== -1
+        || email.indexOf("\n") !== -1
+    ) return "mail has whitespaces";
 
     const split = email.split('@');
 
     if(split.length > 2) return 'multiple @s';
     if(split[0] === "") return "local part is empty";
     if(split[1] === "") return "domain is empty";
-    if(split[1].indexOf(".") === -1) return "missing dot separator in domain";
+    if(split[1].indexOf(".") === -1) return "missing domain label";
     
     const domain = split[1].split(".");
     if(domain.filter(label => label !== "").length !== domain.length) return "empty labels"
@@ -23,7 +27,6 @@ function invalidEmail(email) {
 function cleaner(rawData) {
     const clean = [];
     const rejected = [];
-    let duplicate = 0;
     let invalid = 0;
     let accepted = 0;
     let total = 0;
@@ -36,30 +39,30 @@ function cleaner(rawData) {
         const { name, email, company } = row;
         
         // Push invalid rows into the rejected data
+        let rejectMessage = "";
         if(name === "") {
-            rejected.push([name, email, company, "Missing name"]);
+            rejectMessage += "Missing name. ";
+        }
+        if(email === "") {
+            rejectMessage += "Missing email. ";
+        } else if(invalidEmail(email)) {
+            rejectMessage += "Invalid email: " + invalidEmail(email) + ". ";
+        }
+        if(rejectMessage !== "") {
+            rejected.push([name, email, company, rejectMessage]);
             invalid++;
         }
-        else if(email === "") {
-            rejected.push([name, email, company, "Missing email"]);
-            invalid++;
-        } 
-        else if(invalidEmail(email)) {
-            rejected.push([name, email, company, "Invalid email: " + invalidEmail(email)])
-            invalid++;
-        } 
-
         // Check for existing duplicates in the clean data and push to the array if not found
         else if(clean.filter(row => row[1].toLowerCase() === email.toLowerCase()).length === 0) {
             clean.push([name, email, company]);
             accepted++;
         } else {
-            rejected.push([name, email, company, "Duplicate email"]);
-            duplicate++;
+            rejected.push([name, email, company, "Duplicate emails. "]);
+            invalid++;
         }
     });
 
-    return [clean, rejected, {total, invalid, duplicate, accepted}];
+    return {clean, rejected, statistics:{invalid, accepted}};
 }
 
 export default cleaner;
