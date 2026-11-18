@@ -9,3 +9,6 @@
 `node cli.js inputfile.csv --out outputfile.csv`
 
 Add the `--rejected myreport.csv` option to generate a report with all invalid rows and the reason for their rejection
+
+## THIS IS JUST A TEMPLATE
+This code can be easily repurposed to suit any csv structure
