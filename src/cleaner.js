@@ -4,7 +4,7 @@ function invalidEmail(email) {
     email = email.toLowerCase();
     
     if(email.indexOf('@') === -1) return "missing @";
-    if(email.indexOf(" ") !== -1) return "mail has whitespaces";
+    if(email.replace("/\s\t\n/g") !== email) return "mail has whitespaces";
 
     const split = email.split('@');
 
@@ -14,40 +14,26 @@ function invalidEmail(email) {
     if(split[1].indexOf(".") === -1) return "missing dot separator in domain";
     
     const domain = split[1].split(".");
-    if(domain.length > 2) return "domain contains multiple dots";
-    if(domain[0] === "") return "domain name is empty";
-    if(domain[1] === "") return "domain label is empty";
+    if(domain.filter(label => label !== "").length !== domain.length) return "empty labels"
 
     return;
 }
 
 // Cleaner code for the raw csv data
-function cleaner(content) {
+function cleaner(rawData) {
     const clean = [];
     const rejected = [];
-    let empty = 0;
     let duplicate = 0;
     let invalid = 0;
     let accepted = 0;
     let total = 0;
 
     // Split raw string into rows, then discard first row (column headers)
-    content.split('\n').slice(1).forEach( row => {
+    rawData.forEach( row => {
         total++;
-        
-        // Ignore empty rows
-        if(row === "") {
-            empty++ 
-            return;
-        }
-
-        const split = row.split(",");
 
         // Build name and email from the first two substrings separated by commas.
-        const name = split[0].trim();
-        const email = split[1].trim();
-        // Company name is built with the rest of the array, to prevent commas inside the company name to butcher the field values
-        const company = split.slice(2).join(",").trim();
+        const { name, email, company } = row;
         
         // Push invalid rows into the rejected data
         if(name === "") {
@@ -64,15 +50,16 @@ function cleaner(content) {
         } 
 
         // Check for existing duplicates in the clean data and push to the array if not found
-        else if(clean.filter(row => row[0]===name || row[1].toLowerCase() === email.toLowerCase()).length === 0) {
+        else if(clean.filter(row => row[1].toLowerCase() === email.toLowerCase()).length === 0) {
             clean.push([name, email, company]);
             accepted++;
         } else {
+            rejected.push([name, email, company, "Duplicate email"]);
             duplicate++;
         }
     });
 
-    return [clean, rejected, {total, empty, invalid, duplicate, accepted}];
+    return [clean, rejected, {total, invalid, duplicate, accepted}];
 }
 
 export default cleaner;
