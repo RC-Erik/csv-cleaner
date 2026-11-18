@@ -8,9 +8,10 @@ import { stringify } from "csv-stringify";
 import cleaner from "./cleaner.js";
 
 const args = argv;
-
 // File paths
+if(args.length < 3) throw new Error("Input file must be specified");
 const inputPath = args[2];
+if(args.indexOf("--out") === -1 || args.length < args.indexOf("--out")+1) throw new Error("--output must be specified");
 const outputPath = args[args.indexOf('--out')+1];
 const rejectedPath = (args.indexOf("--rejected") === -1 ? "" : args[args.indexOf("--rejected")+1]);
 
