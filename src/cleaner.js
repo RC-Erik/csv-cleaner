@@ -2,11 +2,10 @@
 // The function only checks if the string follows a given structure, not the actual validity of that email adress
 function invalidEmail(email) {
     email = email.toLowerCase();
-    
     if(email.indexOf('@') === -1) return "missing @";
     if(
         email.indexOf(" ") !== -1
-        || email.indexOf("  ") !== -1
+        || email.indexOf("\t") !== -1
         || email.indexOf("\n") !== -1
     ) return "mail has whitespaces";
 
@@ -36,7 +35,7 @@ function cleaner(rawData) {
         total++;
 
         // Build name and email from the first two substrings separated by commas.
-        const { name, email, company } = row;
+        const [ name, email, company ] = row.map((value) => value.trim());
         
         // Push invalid rows into the rejected data
         let rejectMessage = "";
@@ -61,7 +60,6 @@ function cleaner(rawData) {
             invalid++;
         }
     });
-
     return {clean, rejected, statistics:{invalid, accepted}};
 }
 
