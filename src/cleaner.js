@@ -25,42 +25,44 @@ function invalidEmail(email) {
 // Cleaner code for the raw csv data
 function cleaner(rawData) {
     const clean = [];
+    const mails = new Set();
     const rejected = [];
+    let duplicates = 0;
     let invalid = 0;
     let accepted = 0;
-    let total = 0;
 
     // Split raw string into rows, then discard first row (column headers)
     rawData.forEach( row => {
-        total++;
 
         // Build name and email from the first two substrings separated by commas.
         const [ name, email, company ] = row.map((value) => value.trim());
         
         // Push invalid rows into the rejected data
         let rejectMessage = "";
+        const mailcheck = invalidEmail(email);
         if(name === "") {
             rejectMessage += "Missing name. ";
         }
         if(email === "") {
             rejectMessage += "Missing email. ";
-        } else if(invalidEmail(email)) {
-            rejectMessage += "Invalid email: " + invalidEmail(email) + ". ";
+        } else if (mailcheck) {
+            rejectMessage += "Invalid email: " + mailcheck + ". ";
         }
         if(rejectMessage !== "") {
-            rejected.push([name, email, company, rejectMessage]);
+            rejected.push([name, email, company, rejectMessage.trim()]);
             invalid++;
         }
         // Check for existing duplicates in the clean data and push to the array if not found
-        else if(clean.filter(row => row[1].toLowerCase() === email.toLowerCase()).length === 0) {
+        else if(mails.has(email.toLowerCase())) {
+            rejected.push([name, email, company, "Duplicate emails."]);
+            duplicates++;
+        } else {
+            mails.add(email.toLowerCase())
             clean.push([name, email, company]);
             accepted++;
-        } else {
-            rejected.push([name, email, company, "Duplicate emails. "]);
-            invalid++;
         }
     });
-    return {clean, rejected, statistics:{invalid, accepted}};
+    return {clean, rejected, statistics:{invalid, accepted, duplicates}};
 }
 
 export default cleaner;

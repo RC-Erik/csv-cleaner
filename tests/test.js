@@ -6,6 +6,7 @@ test('cleaner rejects empty names and emails', () => {
     const placeholder = cleaner([
         ["Jhon Smith", "jhonwsmith@gmail.com", "Smith's"],
         ["Jane Doe", "janedoe@gmail.com", "Doe & Co."],
+        ["", "", "FooBar"],
         ["","jhonwsmith@gmail.com", "Jhon's"],
         ["Jane D.", "","Jane & Co."]
     ]);
@@ -17,12 +18,14 @@ test('cleaner rejects empty names and emails', () => {
                 ["Jane Doe", "janedoe@gmail.com", "Doe & Co."]
             ],
             rejected: [
-                ["","jhonwsmith@gmail.com", "Jhon's", "Missing name. "],
-                ["Jane D.", "","Jane & Co.", "Missing email. "]
+                ["", "", "FooBar", "Missing name. Missing email."],
+                ["","jhonwsmith@gmail.com", "Jhon's", "Missing name."],
+                ["Jane D.", "","Jane & Co.", "Missing email."]
             ],
             statistics: {
                 accepted: 2,
-                invalid: 2
+                invalid: 3,
+                duplicates: 0
             }
         }
     );
@@ -45,15 +48,16 @@ test('cleaner rejects invalid emails', () => {
                 ["Jhon Smith","jhonwsmith@gmail.com", "Smith's"]
             ],
             rejected: [
-                ["Jhon Smith","jhon ws mith@gmail.com", "Jhon's", "Invalid email: mail has whitespaces. "],
-                ["Jhon Smith","jhon\twsmith@gmail.com", "Jhon's", "Invalid email: mail has whitespaces. "],
-                ["Jhon Smith","jhonwsmith@\ngmail.com", "Jhon's", "Invalid email: mail has whitespaces. "],
-                ["Jane Doe", "janedoegmail.com","Doe & Co.", "Invalid email: missing @. "],
-                ["Jane D.", "janedoe@gmail","Jane & Co.", "Invalid email: missing domain label. "]
+                ["Jhon Smith","jhon ws mith@gmail.com", "Jhon's", "Invalid email: mail has whitespaces."],
+                ["Jhon Smith","jhon\twsmith@gmail.com", "Jhon's", "Invalid email: mail has whitespaces."],
+                ["Jhon Smith","jhonwsmith@\ngmail.com", "Jhon's", "Invalid email: mail has whitespaces."],
+                ["Jane Doe", "janedoegmail.com","Doe & Co.", "Invalid email: missing @."],
+                ["Jane D.", "janedoe@gmail","Jane & Co.", "Invalid email: missing domain label."]
             ] ,
             statistics: {
                 accepted: 1,
-                invalid: 5
+                invalid: 5,
+                duplicates: 0
             }
         }
     );
@@ -77,13 +81,14 @@ test('cleaner removes duplicate lines', () => {
                 ["Jane Doe", "janedoe@gmail.com","Doe & Co."]
             ],
             rejected: [
-                ["","jhonwsmith@gmail.com", "Smith's", "Missing name. "],
-                ["Jhon S.","jhonwsmith@gmail.com", "Jhon's", "Duplicate emails. "],
-                ["Jane D.", "JANEDOE@GMAIL.COM","Jane & Co.", "Duplicate emails. "]
+                ["","jhonwsmith@gmail.com", "Smith's", "Missing name."],
+                ["Jhon S.","jhonwsmith@gmail.com", "Jhon's", "Duplicate emails."],
+                ["Jane D.", "JANEDOE@GMAIL.COM","Jane & Co.", "Duplicate emails."]
             ],
             statistics: {
                 accepted: 3,
-                invalid: 3
+                invalid: 1,
+                duplicates: 2
             }
         }
     );
