@@ -1,0 +1,11 @@
+name,email,company
+  Ana Pérez  ,  Ana@Example.com ,"Acme, S.L."
+Luis Gómez,luis@example.com,Globex
+,bad@example.com,Initech
+Marta Ruiz,marta@example.com,
+Luis Gómez,luis@example.com,Globex
+ANA PÉREZ,ana@example.com,Duplicate Corp
+Pedro,pedro@@example.com,Umbrella
+Sofía,sofia at example.com,Hooli
+Diego,Diego@Mail.,Vandelay
+Empty Row,,Stark

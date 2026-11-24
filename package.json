@@ -1,7 +1,7 @@
 {
   "name": "csv-cleaner",
   "version": "1.0.0",
-  "description": "Simple tool that reviews csv exports, and separates them into clean output and rejected rows",
+  "description": "CLI that cleans CSV exports and reports rejected rows",
   "author": "Erik Romero",
   "type": "module",
   "main": "src/cli.js",

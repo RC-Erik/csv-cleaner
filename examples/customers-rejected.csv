@@ -1,0 +1,8 @@
+name,email,company,reason
+,bad@example.com,Initech,Missing name.
+Luis Gómez,luis@example.com,Globex,Duplicate emails.
+ANA PÉREZ,ana@example.com,Duplicate Corp,Duplicate emails.
+Pedro,pedro@@example.com,Umbrella,Invalid email: multiple @s.
+Sofía,sofia at example.com,Hooli,Invalid email: missing @.
+Diego,Diego@Mail.,Vandelay,Invalid email: empty labels.
+Empty Row,,Stark,Missing email.
