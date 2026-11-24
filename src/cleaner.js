@@ -2,22 +2,18 @@
 // The function only checks if the string follows a given structure, not the actual validity of that email adress
 function invalidEmail(email) {
     email = email.toLowerCase();
-    if(email.indexOf('@') === -1) return "missing @";
-    if(
-        email.indexOf(" ") !== -1
-        || email.indexOf("\t") !== -1
-        || email.indexOf("\n") !== -1
-    ) return "mail has whitespaces";
+    if (email.indexOf('@') === -1) return "missing @";
+    if (/\s/.test(email)) return "mail has whitespaces";
 
     const split = email.split('@');
 
-    if(split.length > 2) return 'multiple @s';
-    if(split[0] === "") return "local part is empty";
-    if(split[1] === "") return "domain is empty";
-    if(split[1].indexOf(".") === -1) return "missing domain label";
+    if (split.length > 2) return 'multiple @s';
+    if (split[0] === "") return "local part is empty";
+    if (split[1] === "") return "domain is empty";
+    if (split[1].indexOf(".") === -1) return "missing domain label";
     
     const domain = split[1].split(".");
-    if(domain.filter(label => label !== "").length !== domain.length) return "empty labels"
+    if (domain.filter(label => label !== "").length !== domain.length) return "empty labels"
 
     return;
 }
@@ -40,20 +36,20 @@ function cleaner(rawData) {
         // Push invalid rows into the rejected data
         let rejectMessage = "";
         const mailcheck = invalidEmail(email);
-        if(name === "") {
+        if (name === "") {
             rejectMessage += "Missing name. ";
         }
-        if(email === "") {
+        if (email === "") {
             rejectMessage += "Missing email. ";
         } else if (mailcheck) {
             rejectMessage += "Invalid email: " + mailcheck + ". ";
         }
-        if(rejectMessage !== "") {
+        if (rejectMessage !== "") {
             rejected.push([name, email, company, rejectMessage.trim()]);
             invalid++;
         }
         // Check for existing duplicates in the clean data and push to the array if not found
-        else if(mails.has(email.toLowerCase())) {
+        else if (mails.has(email.toLowerCase())) {
             rejected.push([name, email, company, "Duplicate emails."]);
             duplicates++;
         } else {

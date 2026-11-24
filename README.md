@@ -33,3 +33,7 @@ Aditional errors may be caused by reading and/or writing files. Errors will be l
 
 ## THIS IS JUST A TEMPLATE
 This code can be easily repurposed to suit any csv structure
+
+---
+
+`cli.test.js` and `utils.test.js` were generated with AI because I hate testing. All runner code was handcoded for fun.

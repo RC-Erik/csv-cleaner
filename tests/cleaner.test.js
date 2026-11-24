@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert";
 import cleaner from "../src/cleaner.js";
+import { getRecords, writeToFile } from "../src/utils.js";
 
 test('cleaner rejects empty names and emails', () => {
     const placeholder = cleaner([
@@ -38,6 +39,8 @@ test('cleaner rejects invalid emails', () => {
         ["Jhon Smith","jhon ws mith@gmail.com", "Jhon's"],
         ["Jhon Smith","jhon\twsmith@gmail.com", "Jhon's"],
         ["Jhon Smith","jhonwsmith@\ngmail.com", "Jhon's"],
+        ["Jhon Smith","jhonwsmith@\rgmail.com", "Jhon's"],
+        ["Jhon Smith","jhonwsmith@\u00a0gmail.com", "Jhon's"],
         ["Jane Doe", "janedoegmail.com","Doe & Co."],
         ["Jane D.", "janedoe@gmail","Jane & Co."]
     ])
@@ -51,12 +54,14 @@ test('cleaner rejects invalid emails', () => {
                 ["Jhon Smith","jhon ws mith@gmail.com", "Jhon's", "Invalid email: mail has whitespaces."],
                 ["Jhon Smith","jhon\twsmith@gmail.com", "Jhon's", "Invalid email: mail has whitespaces."],
                 ["Jhon Smith","jhonwsmith@\ngmail.com", "Jhon's", "Invalid email: mail has whitespaces."],
+                ["Jhon Smith","jhonwsmith@\rgmail.com", "Jhon's", "Invalid email: mail has whitespaces."],
+                ["Jhon Smith","jhonwsmith@\u00a0gmail.com", "Jhon's", "Invalid email: mail has whitespaces."],
                 ["Jane Doe", "janedoegmail.com","Doe & Co.", "Invalid email: missing @."],
                 ["Jane D.", "janedoe@gmail","Jane & Co.", "Invalid email: missing domain label."]
             ] ,
             statistics: {
                 accepted: 1,
-                invalid: 5,
+                invalid: 7,
                 duplicates: 0
             }
         }
