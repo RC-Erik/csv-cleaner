@@ -4,7 +4,7 @@ A small Node.js command-line tool that turns a messy CSV export into an import-r
 
 Built for the common case where a spreadsheet or system export has inconsistent spacing, missing fields, malformed values, and duplicate records, and the destination system refuses to import it.
 
-Ships with two schemas: **customer lists** (default) and **product catalogs** (`--type products`).
+Ships with three schemas: **customer lists** (default), **product catalogs** (`--type products`), and **Odoo order exports** (`--type odoo-orders`).
 
 ## What it does
 
@@ -115,6 +115,56 @@ Terminal summary for that file:
 + 16 total
 ```
 
+## Odoo order exports (`--type odoo-orders`)
+
+Input — `examples/odoo-orders-messy.csv`:
+
+```csv
+external_order_id,date,partner,amount
+  SO-1001  ,2026-11-02,  Distribuciones Pérez  ,"1.299,00"
+so-1001,2026-11-03,Distribuciones Pérez,1299.00
+SO-1002,2026/11/04,Talleres Ruiz,€250.50
+SO-1003,2026-02-30,Comercial Andes,120.00
+SO-1004,24/11/2026,Muebles Soler,99.95
+SO-1005,2026-11-05,,450.00
+SO-1006,2026-11-06,Ferretería Luna,abc
+SO-1007,2026-11-07,Óptica Mar,-35.00
+SO-1008,2026-11-08,Panadería Gil,
+SO-1009,2026-12-01,Bazar Norte,"89,95"
+```
+
+Clean output — `examples/odoo-orders-clean.csv`:
+
+```csv
+external_order_id,date,partner,amount
+SO-1001,2026-11-02,Distribuciones Pérez,1299.00
+SO-1002,2026-11-04,Talleres Ruiz,250.50
+SO-1007,2026-11-07,Óptica Mar,-35.00
+SO-1009,2026-12-01,Bazar Norte,89.95
+```
+
+Rejected report — `examples/odoo-orders-rejected.csv`:
+
+```csv
+external_order_id,date,partner,amount,reason
+so-1001,2026-11-03,Distribuciones Pérez,1299.00,Duplicate order ids.
+SO-1003,2026-02-30,Comercial Andes,120.00,Invalid date: not a real date.
+SO-1004,24/11/2026,Muebles Soler,99.95,Invalid date: not YYYY-MM-DD.
+SO-1005,2026-11-05,,450.00,Missing partner.
+SO-1006,2026-11-06,Ferretería Luna,abc,Invalid amount.
+SO-1008,2026-11-08,Panadería Gil,,Missing amount.
+```
+
+Terminal summary for that file:
+
+```text
++ 6 Rejected (1 duplicates, 5 invalid)
++ 4 Saved
++ 10 total
+```
+
+This is the schema for the failure that breaks Odoo imports most often: the same external order ID appearing twice, so the import creates a duplicate order. Every rejected row carries the reason, and duplicates are reported with the row as it was written.
+
 ## Usage
 
 ```bash
@@ -125,6 +175,9 @@ node src/cli.js examples/customers-messy.csv --out clean.csv --rejected rejected
 
 # product catalogs
 node src/cli.js examples/products-messy.csv --type products --out clean.csv --rejected rejected.csv
+
+# Odoo order exports
+node src/cli.js examples/odoo-orders-messy.csv --type odoo-orders --out clean.csv --rejected rejected.csv
 ```
 
 `--rejected` is optional; without it, rejected rows are only counted in the summary. `--type` defaults to `customers`.
@@ -166,6 +219,20 @@ Prices may be written as `12.50`, `€39.90`, `1.299,00`, `1,299.00`, `1 299.00`
 - A single dot with three digits (`1.299`) is **rejected as ambiguous** rather than guessed, and appears in the report.
 - More than two decimals is rejected.
 
+### Odoo orders
+
+| Field | Rule |
+| --- | --- |
+| `external_order_id` | Must not be empty, and must be unique (compared case-insensitively) |
+| `date` | Must be `YYYY-MM-DD` or `YYYY/MM/DD`, and must be a real calendar date |
+| `partner` | Must not be empty |
+| `amount` | Must be readable as money; may be negative for credits and refunds |
+| Headers | Must be exactly `external_order_id,date,partner,amount` |
+
+Dates are never guessed. `24/11/2026` could be day-first or month-first, so it is rejected with `Invalid date: not YYYY-MM-DD` instead of being silently read as the wrong day. `2026/11/04` is accepted and written out as `2026-11-04`.
+
+Amounts use the same reader as product prices, with one difference: a leading minus is accepted, so `-35.00` and `−35,00` both become `-35.00`.
+
 ## Errors
 
 The program exits with status 1 and a message when:
@@ -189,13 +256,14 @@ export const headers = ['sku', 'name', 'price', 'stock', 'category'];
 export default function productCleaner(rawData) { /* ... */ }
 ```
 
-To support another layout, add a module next to `src/cleaner.js` and `src/products.js`, then register it in the `schemas` object at the top of `src/cli.js`. Every cleaner returns `{ clean, rejected, statistics }`, and rejected rows carry their reason in the last column.
+To support another layout, add a module next to `src/cleaner.js`, `src/products.js` and `src/odoo.js`, then register it in the `schemas` object at the top of `src/cli.js`. Every cleaner returns `{ clean, rejected, statistics }`, and rejected rows carry their reason in the last column. `src/money.js` holds the amount reader shared by the product and order schemas.
 
 ## Limitations
 
 - One schema per run; columns must match exactly.
 - Does not merge conflicting records; it keeps the first valid one and reports the rest.
-- Products are deduplicated on `sku`, customers on `email`.
+- Products are deduplicated on `sku`, customers on `email`, orders on `external_order_id`.
+- Negative amounts are accepted only in the order schema; a negative price is rejected.
 - Intended for files that fit comfortably in memory.
 
 ## License

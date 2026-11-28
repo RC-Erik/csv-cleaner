@@ -261,3 +261,25 @@ test("still expects the customer columns by default", (t) => {
     assert.equal(result.status, 1);
     assert.match(result.stderr, /Headers don't match the expected format/);
 });
+
+test("cleans an Odoo order export with --type odoo-orders", (t) => {
+    const dir = tempDir(t);
+    const input = inputFile(t, "external_order_id,date,partner,amount\n SO-1 ,2026/11/04, Distribuciones Pérez ,\"1.299,00\"\nso-1,2026-11-05,Pérez,10.00\nSO-2,24/11/2026,Pérez,10.00\n");
+    const clean = join(dir, "clean.csv");
+    const rejected = join(dir, "rejected.csv");
+
+    const result = runCli([input, "--type", "odoo-orders", "--out", clean, "--rejected", rejected]);
+
+    assert.equal(result.status, 0);
+    assert.equal(result.stderr, "");
+    assert.match(result.stdout, /\+ 2 Rejected \(1 duplicates, 1 invalid\)/);
+    assert.match(result.stdout, /\+ 1 Saved/);
+    assert.equal(
+        readFileSync(clean, "utf8"),
+        "external_order_id,date,partner,amount\nSO-1,2026-11-04,Distribuciones Pérez,1299.00\n"
+    );
+    assert.equal(
+        readFileSync(rejected, "utf8"),
+        "external_order_id,date,partner,amount,reason\nso-1,2026-11-05,Pérez,10.00,Duplicate order ids.\nSO-2,24/11/2026,Pérez,10.00,Invalid date: not YYYY-MM-DD.\n"
+    );
+});

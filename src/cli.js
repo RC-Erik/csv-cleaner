@@ -2,13 +2,15 @@ import { argv } from "node:process";
 import { getRecords, writeToFile } from "./utils.js";
 import cleaner, { headers as customerHeaders } from "./cleaner.js";
 import productCleaner, { headers as productHeaders } from "./products.js";
+import odooCleaner, { headers as odooHeaders } from "./odoo.js";
 
 const args = argv;
 
 // Each schema knows the columns it expects and how to clean them
 const schemas = {
     customers: { headers: customerHeaders, cleaner: cleaner },
-    products: { headers: productHeaders, cleaner: productCleaner }
+    products: { headers: productHeaders, cleaner: productCleaner },
+    "odoo-orders": { headers: odooHeaders, cleaner: odooCleaner }
 };
 
 try {
@@ -28,7 +30,7 @@ try {
     const typePos = args.indexOf("--type");
     if (typePos !== -1 && ((args.length <= typePos + 1) || (args[typePos + 1].slice(0, 2) == "--"))) throw new Error ("--type value is empty");
     const type = (typePos === -1) ? "customers" : args[typePos + 1];
-    if (!Object.hasOwn(schemas, type)) throw new Error(`Unknown --type '${type}' (expected 'customers' or 'products')`);
+    if (!Object.hasOwn(schemas, type)) throw new Error(`Unknown --type '${type}' (expected ${Object.keys(schemas).map((name) => `'${name}'`).join(", ")})`);
     const schema = schemas[type];
     
     // Read input file
