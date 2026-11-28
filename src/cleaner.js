@@ -1,3 +1,6 @@
+// Rules for customer exports (name, email, company)
+export const headers = ['name', 'email', 'company'];
+
 // A function to check if a string is a valid email adress
 // The function only checks if the string follows a given structure, not the actual validity of that email adress
 function invalidEmail(email) {

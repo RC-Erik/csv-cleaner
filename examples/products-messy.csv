@@ -1,0 +1,17 @@
+sku,name,price,stock,category
+  SKU-001  ,  Camiseta básica  ,12.50,34,Ropa
+SKU-002,Pantalón vaquero,€39.90,12,Ropa
+SKU-003,Zapatillas running,"1.299,00",7,Calzado
+sku-001,Camiseta básica (repetida),12.50,34,Ropa
+SKU-004,,19.99,5,Accesorios
+SKU-005,Gorra,abc,10,Accesorios
+SKU-006,Bufanda,15,−2,Accesorios
+SKU-007,"Calcetín, pack de 3",8.95,120,
+SKU-008,Chaqueta impermeable,"1 299.00",3,Abrigo
+SKU-009,Botas de montaña,89.9,0,Calzado
+,Guantes,9.99,15,Accesorios
+SKU-010,Mochila 20L,45.00,8,Accesorios
+SKU-011,Cinturón de cuero,25.00,8.5,Accesorios
+SKU-012,Sudadera con capucha,"29,95",21,Ropa
+SKU-013,Gafas de sol,55.00,4,Accesorios
+SKU-014,Reloj deportivo,120.00,,

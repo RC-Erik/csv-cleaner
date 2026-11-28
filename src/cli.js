@@ -1,9 +1,15 @@
 import { argv } from "node:process";
 import { getRecords, writeToFile } from "./utils.js";
-import cleaner from "./cleaner.js";
+import cleaner, { headers as customerHeaders } from "./cleaner.js";
+import productCleaner, { headers as productHeaders } from "./products.js";
 
 const args = argv;
-const expectedHeaders = ['name', 'email', 'company'];
+
+// Each schema knows the columns it expects and how to clean them
+const schemas = {
+    customers: { headers: customerHeaders, cleaner: cleaner },
+    products: { headers: productHeaders, cleaner: productCleaner }
+};
 
 try {
     // FILE PATHS
@@ -18,6 +24,12 @@ try {
     const rejectedPos = args.indexOf("--rejected");
     if  (rejectedPos !== -1 && ((args.length <= rejectedPos + 1) || (args[rejectedPos + 1].slice(0, 2) == "--"))) throw new Error ("--rejected path is empty");
     const rejectedPath = (rejectedPos === -1) ? "" : args[args.indexOf("--rejected")+1];
+    // Optional schema (customers by default)
+    const typePos = args.indexOf("--type");
+    if (typePos !== -1 && ((args.length <= typePos + 1) || (args[typePos + 1].slice(0, 2) == "--"))) throw new Error ("--type value is empty");
+    const type = (typePos === -1) ? "customers" : args[typePos + 1];
+    if (!Object.hasOwn(schemas, type)) throw new Error(`Unknown --type '${type}' (expected 'customers' or 'products')`);
+    const schema = schemas[type];
     
     // Read input file
     console.log("Reading input file...");
@@ -26,11 +38,11 @@ try {
     // Extract headers and error if none
     const headers = rawData.splice(0, 1)[0];
     if(!headers) throw new Error("File is empty!");
-    if(JSON.stringify(headers) !== JSON.stringify(expectedHeaders)) throw new Error(`Headers don't match the expected format! (expected 'name,email,company', got '${headers}' )`)
+    if(JSON.stringify(headers) !== JSON.stringify(schema.headers)) throw new Error(`Headers don't match the expected format! (expected '${schema.headers}', got '${headers}' )`)
        
     // Filter data
     console.log("Cleaning...");
-    const {clean, rejected, statistics} = cleaner(rawData);
+    const {clean, rejected, statistics} = schema.cleaner(rawData);
         
     // Write to output file
     console.log("Writing clean data to output file...");

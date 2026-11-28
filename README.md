@@ -2,18 +2,20 @@
 
 A small Node.js command-line tool that turns a messy CSV export into an import-ready file, plus a report explaining every row it rejected.
 
-Built for the common case where a spreadsheet or system export has inconsistent spacing, missing fields, malformed emails, and duplicate records, and the destination system refuses to import it.
+Built for the common case where a spreadsheet or system export has inconsistent spacing, missing fields, malformed values, and duplicate records, and the destination system refuses to import it.
+
+Ships with two schemas: **customer lists** (default) and **product catalogs** (`--type products`).
 
 ## What it does
 
 - Trims leading and trailing whitespace from every field.
-- Rejects rows with a missing name or email.
-- Rejects malformed email addresses.
-- Removes duplicate emails, compared case-insensitively, keeping the first valid occurrence.
+- Rejects rows with a missing or invalid required field.
+- Removes duplicates on a key field, compared case-insensitively, keeping the first valid occurrence.
 - Writes a clean file for import and an optional report listing rejected rows with a reason.
 - Preserves quoted fields containing commas, quotes, and newlines.
+- Normalizes prices and stock counts into the format an import expects.
 
-## Example
+## Customer lists (default)
 
 Input — `examples/customers-messy.csv`:
 
@@ -53,22 +55,79 @@ Diego,Diego@Mail.,Vandelay,Invalid email: empty labels.
 Empty Row,,Stark,Missing email.
 ```
 
-Terminal summary:
+## Product catalogs (`--type products`)
+
+Input — `examples/products-messy.csv`:
+
+```csv
+sku,name,price,stock,category
+  SKU-001  ,  Camiseta básica  ,12.50,34,Ropa
+SKU-002,Pantalón vaquero,€39.90,12,Ropa
+SKU-003,Zapatillas running,"1.299,00",7,Calzado
+sku-001,Camiseta básica (repetida),12.50,34,Ropa
+SKU-004,,19.99,5,Accesorios
+SKU-005,Gorra,abc,10,Accesorios
+SKU-006,Bufanda,15,−2,Accesorios
+SKU-007,"Calcetín, pack de 3",8.95,120,
+SKU-008,Chaqueta impermeable,"1 299.00",3,Abrigo
+SKU-009,Botas de montaña,89.9,0,Calzado
+,Guantes,9.99,15,Accesorios
+SKU-010,Mochila 20L,45.00,8,Accesorios
+SKU-011,Cinturón de cuero,25.00,8.5,Accesorios
+SKU-012,Sudadera con capucha,"29,95",21,Ropa
+SKU-013,Gafas de sol,55.00,4,Accesorios
+SKU-014,Reloj deportivo,120.00,,
+```
+
+Clean output — `examples/products-clean.csv`:
+
+```csv
+sku,name,price,stock,category
+SKU-001,Camiseta básica,12.50,34,Ropa
+SKU-002,Pantalón vaquero,39.90,12,Ropa
+SKU-003,Zapatillas running,1299.00,7,Calzado
+SKU-007,"Calcetín, pack de 3",8.95,120,
+SKU-008,Chaqueta impermeable,1299.00,3,Abrigo
+SKU-009,Botas de montaña,89.90,0,Calzado
+SKU-010,Mochila 20L,45.00,8,Accesorios
+SKU-012,Sudadera con capucha,29.95,21,Ropa
+SKU-013,Gafas de sol,55.00,4,Accesorios
+```
+
+Rejected report — `examples/products-rejected.csv`:
+
+```csv
+sku,name,price,stock,category,reason
+sku-001,Camiseta básica (repetida),12.50,34,Ropa,Duplicate skus.
+SKU-004,,19.99,5,Accesorios,Missing name.
+SKU-005,Gorra,abc,10,Accesorios,Invalid price.
+SKU-006,Bufanda,15,−2,Accesorios,Invalid stock.
+,Guantes,9.99,15,Accesorios,Missing sku.
+SKU-011,Cinturón de cuero,25.00,8.5,Accesorios,Invalid stock.
+SKU-014,Reloj deportivo,120.00,,,Missing stock.
+```
+
+Terminal summary for that file:
 
 ```text
-+ 7 Rejected (2 duplicates, 5 invalid)
-+ 3 Saved
-+ 10 total
++ 7 Rejected (1 duplicates, 6 invalid)
++ 9 Saved
++ 16 total
 ```
 
 ## Usage
 
 ```bash
 npm install
+
+# customer lists
 node src/cli.js examples/customers-messy.csv --out clean.csv --rejected rejected.csv
+
+# product catalogs
+node src/cli.js examples/products-messy.csv --type products --out clean.csv --rejected rejected.csv
 ```
 
-`--rejected` is optional; without it, rejected rows are only counted in the summary.
+`--rejected` is optional; without it, rejected rows are only counted in the summary. `--type` defaults to `customers`.
 
 Run the tests:
 
@@ -78,6 +137,8 @@ npm test
 
 ## Validation rules
 
+### Customers
+
 | Field | Rule |
 | --- | --- |
 | `name` | Must not be empty |
@@ -85,7 +146,25 @@ npm test
 | `company` | No validation; may be empty |
 | Headers | Must be exactly `name,email,company` |
 
-Email checks are structural only. The tool does not verify that an address exists or can receive mail.
+### Products
+
+| Field | Rule |
+| --- | --- |
+| `sku` | Must not be empty, and must be unique (compared case-insensitively) |
+| `name` | Must not be empty |
+| `price` | Must be readable as money; written out with two decimals |
+| `stock` | Must be a whole number of units, zero or more |
+| `category` | No validation; may be empty |
+| Headers | Must be exactly `sku,name,price,stock,category` |
+
+Prices may be written as `12.50`, `€39.90`, `1.299,00`, `1,299.00`, `1 299.00`, or `29,95`. How they are read:
+
+- Currency symbols and spaces are ignored.
+- With both separators, the last one is the decimal separator: `1.299,00` and `1,299.00` both become `1299.00`.
+- A comma followed by one or two digits is a decimal comma: `29,95` becomes `29.95`.
+- Several dots are thousands separators.
+- A single dot with three digits (`1.299`) is **rejected as ambiguous** rather than guessed, and appears in the report.
+- More than two decimals is rejected.
 
 ## Errors
 
@@ -94,20 +173,29 @@ The program exits with status 1 and a message when:
 - No input file is given.
 - `--out` is missing or has no path.
 - `--rejected` is passed without a path.
+- `--type` is passed without a value, or names a schema that does not exist.
 - The input file is empty.
-- The headers do not match `name,email,company`.
+- The headers do not match the schema.
 - A row has the wrong number of columns.
 - A file cannot be read or written.
 
 ## Adapting it to another export
 
-The column set and rules live in `src/cli.js` (`expectedHeaders`) and `src/cleaner.js`. Any other CSV shape with the same structure (one row per record, fixed columns) can be supported by changing those two places and updating the tests.
+Each schema is a module that exports its `headers` and a cleaner with the same shape:
+
+```js
+// src/products.js
+export const headers = ['sku', 'name', 'price', 'stock', 'category'];
+export default function productCleaner(rawData) { /* ... */ }
+```
+
+To support another layout, add a module next to `src/cleaner.js` and `src/products.js`, then register it in the `schemas` object at the top of `src/cli.js`. Every cleaner returns `{ clean, rejected, statistics }`, and rejected rows carry their reason in the last column.
 
 ## Limitations
 
-- Assumes one fixed column layout per run.
+- One schema per run; columns must match exactly.
 - Does not merge conflicting records; it keeps the first valid one and reports the rest.
-- Does not deduplicate on any field other than `email`.
+- Products are deduplicated on `sku`, customers on `email`.
 - Intended for files that fit comfortably in memory.
 
 ## License

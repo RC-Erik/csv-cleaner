@@ -1,0 +1,8 @@
+sku,name,price,stock,category,reason
+sku-001,Camiseta básica (repetida),12.50,34,Ropa,Duplicate skus.
+SKU-004,,19.99,5,Accesorios,Missing name.
+SKU-005,Gorra,abc,10,Accesorios,Invalid price.
+SKU-006,Bufanda,15,−2,Accesorios,Invalid stock.
+,Guantes,9.99,15,Accesorios,Missing sku.
+SKU-011,Cinturón de cuero,25.00,8.5,Accesorios,Invalid stock.
+SKU-014,Reloj deportivo,120.00,,,Missing stock.

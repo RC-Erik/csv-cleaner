@@ -211,3 +211,53 @@ test("fails when no input file is given", () => {
     assert.equal(result.status, 1);
     assert.match(result.stderr, /Input file must be specified/);
 });
+test("cleans a product catalog with --type products", (t) => {
+    const dir = tempDir(t);
+    const input = inputFile(t, "sku,name,price,stock,category\nSKU-1, Camiseta ,\"29,95\", 7 ,Ropa\nsku-1,Camiseta repetida,29.95,7,Ropa\nSKU-2,Gorra,abc,8,Accesorios\n");
+    const clean = join(dir, "clean.csv");
+    const rejected = join(dir, "rejected.csv");
+
+    const result = runCli([input, "--type", "products", "--out", clean, "--rejected", rejected]);
+
+    assert.equal(result.status, 0);
+    assert.equal(result.stderr, "");
+    assert.match(result.stdout, /\+ 2 Rejected \(1 duplicates, 1 invalid\)/);
+    assert.match(result.stdout, /\+ 1 Saved/);
+    assert.equal(
+        readFileSync(clean, "utf8"),
+        "sku,name,price,stock,category\nSKU-1,Camiseta,29.95,7,Ropa\n"
+    );
+    assert.equal(
+        readFileSync(rejected, "utf8"),
+        "sku,name,price,stock,category,reason\nsku-1,Camiseta repetida,29.95,7,Ropa,Duplicate skus.\nSKU-2,Gorra,abc,8,Accesorios,Invalid price.\n"
+    );
+});
+
+test("fails when --type has no value", (t) => {
+    const input = inputFile(t, "name,email,company\nAlice,a@example.com,Acme\n");
+
+    const result = runCli([input, "--type", "--out", "clean.csv"]);
+
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /--type value is empty/);
+});
+
+test("fails with a clear error for an unknown --type", (t) => {
+    const dir = tempDir(t);
+    const input = inputFile(t, "name,email,company\nAlice,a@example.com,Acme\n");
+
+    const result = runCli([input, "--type", "invoices", "--out", join(dir, "clean.csv")]);
+
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Unknown --type 'invoices'/);
+});
+
+test("still expects the customer columns by default", (t) => {
+    const dir = tempDir(t);
+    const input = inputFile(t, "sku,name,price,stock,category\nSKU-1,Camiseta,12.50,7,Ropa\n");
+
+    const result = runCli([input, "--out", join(dir, "clean.csv")]);
+
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Headers don't match the expected format/);
+});
