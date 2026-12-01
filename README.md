@@ -258,6 +258,8 @@ export default function productCleaner(rawData) { /* ... */ }
 
 To support another layout, add a module next to `src/cleaner.js`, `src/products.js` and `src/odoo.js`, then register it in the `schemas` object at the top of `src/cli.js`. Every cleaner returns `{ clean, rejected, statistics }`, and rejected rows carry their reason in the last column. `src/money.js` holds the amount reader shared by the product and order schemas.
 
+The wiring is quick. The rules are the work: which field identifies a record, what counts as a duplicate, which ambiguities must be rejected instead of guessed, and the tests that pin those decisions down. That part is written per client, against their real file.
+
 ## Limitations
 
 - One schema per run; columns must match exactly.
